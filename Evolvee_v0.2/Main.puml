@@ -2,9 +2,13 @@
 left to right direction
 skinparam classAttributeIconSize 0
 
-title Diagramma della classe Main
+title Diagramma delle classi principali
 
 class Main {
+  - SpriteBatch batch
+  - ShapeRenderer shapeRenderer
+  - ObjectMap<String, Texture> slides
+  - Music bgm
   - Dialogue dialoguer
   - Player player
   - Enemy spiritomb
@@ -35,16 +39,21 @@ class Main {
   + render()
   - Reset()
   - drawStoneSelectorTriangle(float centerX, float topY)
+  - quickSave()
+  - loadQuickSaveIfPresent()
+  - parseIntOrDefault(String value, int defaultValue)
+  - parseBooleanOrDefault(String value, boolean defaultValue)
   + dispose()
 }
 
-Main --> Dialogue
-Main --> Player
-Main --> Enemy
-Main --> AttackGame
-Main --> DodgeGame
+Main *-- Dialogue
+Main *-- Player
+Main *-- Enemy
+Main *-- AttackGame
+Main *-- DodgeGame
 
 class Dialogue {
+  + Dialogue()
   + draw(...)
   + draw(...)
   + drawTextBox()
@@ -59,7 +68,7 @@ abstract class MiniGame {
 interface Creature {
   + takeDamage(int damage)
   + heal(int amount)
-  + show(...)
+  + show(Batch batch)
   + drawHealthBar()
   + dispose()
   + getName()
@@ -70,20 +79,31 @@ interface Creature {
 
 class Player {
   + Player(String name, int maxHealth, int attack)
+  + Player(String name, int maxHealth, int currentHealth, int attack)
 }
 
 class Enemy {
   + Enemy(String name, int health, int attack)
+  + Enemy(String name, int maxHealth, int currentHealth, int attack)
 }
 
 class AttackGame {
   + AttackGame()
   + play(Player player, Enemy enemy)
+  + isDone()
+  + isHit()
+  + reset()
+  + dispose()
 }
 
 class DodgeGame {
   + DodgeGame()
   + play(Player player)
+  + setDamageOnMiss(int damageOnMiss)
+  + isDone()
+  + isHit()
+  + reset()
+  + dispose()
 }
 
 Player ..|> Creature
