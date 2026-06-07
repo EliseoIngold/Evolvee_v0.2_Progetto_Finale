@@ -1,0 +1,97 @@
+@startuml
+left to right direction
+skinparam classAttributeIconSize 0
+
+title Diagramma della classe Main
+
+class Main {
+  - Dialogue dialoguer
+  - Player player
+  - Enemy spiritomb
+  - AttackGame attackGame
+  - DodgeGame dodgeGame
+  - boolean stoneSelection
+  - boolean talking
+  - boolean introduzione
+  - boolean dialogo_1
+  - boolean tutorial_combattimento
+  - boolean tutorial_attacco
+  - boolean loop_dodge
+  - boolean evento_roccia
+  - boolean combattimento_finale
+  - boolean finalBattlePlayerTurn
+  - boolean finalBattleMessage
+  - boolean finalBattleRoundStarted
+  - boolean finalBattleOver
+  - boolean finalBattleResultShown
+  - int current_line
+  - int selectedStone
+  - int finalRoundPlayerHp
+  - int finalRoundEnemyHp
+  - int finalBattleDamage
+  - boolean finalBattleDamageToEnemy
+  - float time
+  + create()
+  + render()
+  - Reset()
+  - drawStoneSelectorTriangle(float centerX, float topY)
+  + dispose()
+}
+
+Main --> Dialogue
+Main --> Player
+Main --> Enemy
+Main --> AttackGame
+Main --> DodgeGame
+
+class Dialogue {
+  + draw(...)
+  + draw(...)
+  + drawTextBox()
+  + reset()
+  + dispose()
+}
+
+abstract class MiniGame {
+  + DrawField()
+}
+
+interface Creature {
+  + takeDamage(int damage)
+  + heal(int amount)
+  + show(...)
+  + drawHealthBar()
+  + dispose()
+  + getName()
+  + getHealth()
+  + getAttack()
+  + getMaxHealth()
+}
+
+class Player {
+  + Player(String name, int maxHealth, int attack)
+}
+
+class Enemy {
+  + Enemy(String name, int health, int attack)
+}
+
+class AttackGame {
+  + AttackGame()
+  + play(Player player, Enemy enemy)
+}
+
+class DodgeGame {
+  + DodgeGame()
+  + play(Player player)
+}
+
+Player ..|> Creature
+Enemy ..|> Creature
+AttackGame --|> MiniGame
+DodgeGame --|> MiniGame
+
+note right of Main
+  Solo classi del progetto, niente dipendenze esterne.
+end note
+@enduml
