@@ -4,6 +4,7 @@ import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.audio.Music;
+import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -16,6 +17,9 @@ import io.github.some_example_name.Modules.Creatures.Player;
 import io.github.some_example_name.Modules.Dialogue.Dialogue;
 import io.github.some_example_name.Modules.MiniGames.AttackGame;
 import io.github.some_example_name.Modules.MiniGames.DodgeGame;
+
+//Considerazione personale: la classe Main è troppo lunga, pensavo che tenere i giochi in tempo reale nelle classi sarebbe bastato a mantenerlo snello ma mi sono ritrovato a fare blocchi molto simili,
+//avendo più tempo avrei estratto blocchi simili in metodi o classi gestionali a parte.
 
 /** Implementazione di {@link com.badlogic.gdx.ApplicationListener} condivisa tra tutte le piattaforme. */
 public class Main extends ApplicationAdapter {
@@ -74,12 +78,20 @@ public class Main extends ApplicationAdapter {
         bgm = Gdx.audio.newMusic(Gdx.files.internal("bgm.wav"));
         bgm.setLooping(true);
         bgm.play();
+
+        loadQuickSaveIfPresent();
     }
 
     @Override
     /** Gestisce il flusso principale del gioco e disegna la scena corrente. */
     public void render() {
         ScreenUtils.clear(Color.DARK_GRAY);
+        // salvataggio rapido: premendo ESC salvo lo stato corrente e chiudo il gioco
+        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+            quickSave();
+            Gdx.app.exit();
+            return;
+        }
         // gestisco gli eventi di gioco con delle switch (gli if fanno da interruttori)
         if (introduzione) {
             time += Gdx.graphics.getDeltaTime(); 
@@ -431,6 +443,122 @@ public class Main extends ApplicationAdapter {
         shapeRenderer.rect(centerX - 12f, topY + 8f, 24f, 8f);
         shapeRenderer.rect(centerX - 6f, topY + 16f, 12f, 8f);
         shapeRenderer.end();
+    }
+
+    /** Salva uno snapshot minimo dello stato di gioco in quicksave.txt. */
+    // QUESTO METODO È STATO FATTO CON VARI SUGGERIMENTI DI CHATGPT, NON È PERFETTO MA FUNZIONA, FORSE AVREI POTUTO USARE UNA CLASSE PER SALVARE E CARICARE, MA NON HO FATTO IN TEMPO
+    private void quickSave() {
+        FileHandle saveFile = Gdx.files.local("quicksave.txt"); //vado a prendere il file dalla cartella assets, se non esiste viene creato
+        StringBuilder data = new StringBuilder(); // uso StringBuilder per costruire il contenuto da salvare in modo automatico con il formato giusto
+        data.append("playerName=").append(player != null ? player.getName() : "null").append('\n'); // uso i ternari dentro alle funzioni, poco leggibile ma snellisce il codice (condizione ? return se vero : return sefalso)
+        data.append("playerMaxHealth=").append(player != null ? player.getMaxHealth() : -1).append('\n');
+        data.append("playerHealth=").append(player != null ? player.getHealth() : -1).append('\n');
+        data.append("playerAttack=").append(player != null ? player.getAttack() : -1).append('\n');
+        data.append("enemyMaxHealth=").append(spiritomb != null ? spiritomb.getMaxHealth() : -1).append('\n');
+        data.append("enemyHealth=").append(spiritomb != null ? spiritomb.getHealth() : -1).append('\n');
+        data.append("currentLine=").append(current_line).append('\n');
+        data.append("selectedStone=").append(selectedStone).append('\n');
+        data.append("introduzione=").append(introduzione).append('\n');
+        data.append("dialogo_1=").append(dialogo_1).append('\n');
+        data.append("tutorial_combattimento=").append(tutorial_combattimento).append('\n');
+        data.append("tutorial_attacco=").append(tutorial_attacco).append('\n');
+        data.append("loop_dodge=").append(loop_dodge).append('\n');
+        data.append("evento_roccia=").append(evento_roccia).append('\n');
+        data.append("combattimento_finale=").append(combattimento_finale).append('\n');
+        saveFile.writeString(data.toString(), false, "UTF-8"); // scrivo il contenuto nel file, cancellando il contenuto precedente (false), con la codifica (UTF-8)
+    }
+
+    /** Carica il quicksave se presente, altrimenti mantiene lo stato iniziale. */
+    // QUESTO METODO È STATO FATTO CON VARI SUGGERIMENTI DI CHATGPT, NON È PERFETTO MA FUNZIONA, FORSE AVREI POTUTO USARE UNA CLASSE PER SALVARE E CARICARE, MA NON HO FATTO IN TEMPO
+    private void loadQuickSaveIfPresent() {
+        FileHandle saveFile = Gdx.files.local("quicksave.txt"); //vado a prendere il file dalla cartella assets
+        if (!saveFile.exists()) {
+            return;
+        }
+
+        String[] lines = saveFile.readString("UTF-8").split("\\r?\\n"); //divido quando va a capo
+        // dizionario per memorizzare le coppie chiave-valore (nome della variabile - suo valore) lette dal file di salvataggio
+        ObjectMap<String, String> values = new ObjectMap<>();
+        for (String line : lines) {
+            // ignoro le righe che non contengono un '=' valido
+            int sep = line.indexOf('=');
+            if (sep <= 0) {
+                continue;
+            }
+            // divido la riga in chiave e valore e li salvo nel dizionario 
+            String key = line.substring(0, sep);
+            String value = line.substring(sep + 1);
+            values.put(key, value);
+        }
+        //prendo i valori dal dizionario e li metto
+        String playerName = values.get("playerName", "Eevee");
+        int playerMaxHealth = parseIntOrDefault(values.get("playerMaxHealth"), 100);
+        int playerHealth = parseIntOrDefault(values.get("playerHealth"), 100);
+        int playerAttack = parseIntOrDefault(values.get("playerAttack"), 0);
+        int enemyMaxHealth = parseIntOrDefault(values.get("enemyMaxHealth"), 100);
+        int enemyHealth = parseIntOrDefault(values.get("enemyHealth"), 100);
+
+        if (player != null) {
+            player.dispose();
+        }
+        if (spiritomb != null) {
+            spiritomb.dispose();
+        }
+        // imposto tutte le variabili necessarie per ricreare il momento in cui si è premuto ESC 
+        player = new Player(playerName, playerMaxHealth, playerHealth, playerAttack);
+        spiritomb = new Enemy("Spiritomb", enemyMaxHealth, enemyHealth, 20);
+
+        current_line = parseIntOrDefault(values.get("currentLine"), 0);
+        selectedStone = parseIntOrDefault(values.get("selectedStone"), 0);
+
+        introduzione = parseBooleanOrDefault(values.get("introduzione"), true);
+        dialogo_1 = parseBooleanOrDefault(values.get("dialogo_1"), false);
+        tutorial_combattimento = parseBooleanOrDefault(values.get("tutorial_combattimento"), false);
+        tutorial_attacco = parseBooleanOrDefault(values.get("tutorial_attacco"), false);
+        loop_dodge = parseBooleanOrDefault(values.get("loop_dodge"), false);
+        evento_roccia = parseBooleanOrDefault(values.get("evento_roccia"), false);
+        combattimento_finale = parseBooleanOrDefault(values.get("combattimento_finale"), false);
+
+        stoneSelection = false;
+        talking = false;
+        finalBattlePlayerTurn = true;
+        finalBattleMessage = false;
+        finalBattleRoundStarted = false;
+        finalBattleOver = false;
+        finalBattleResultShown = false;
+        finalRoundPlayerHp = 0;
+        finalRoundEnemyHp = 0;
+        finalBattleDamage = 0;
+        finalBattleDamageToEnemy = true;
+        time = 0f;
+
+        dialoguer.reset();
+        attackGame.reset();
+        dodgeGame.reset();
+    }
+    /*Metodi semplici per snellire il corpo di loadQuickSaveIfPresent, suggeriti da ChatGPT per snellire il codice*/
+    private int parseIntOrDefault(String value, int defaultValue) {
+        if (value == null) {
+            return defaultValue;
+        }
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException e) {
+            return defaultValue;
+        }
+    }
+    /*Metodi semplici per snellire il corpo di loadQuickSaveIfPresent, suggeriti da ChatGPT per snellire il codice*/
+    private boolean parseBooleanOrDefault(String value, boolean defaultValue) {
+        if (value == null) {
+            return defaultValue;
+        }
+        if ("true".equalsIgnoreCase(value)) {
+            return true;
+        }
+        if ("false".equalsIgnoreCase(value)) {
+            return false;
+        }
+        return defaultValue;
     }
     
     @Override

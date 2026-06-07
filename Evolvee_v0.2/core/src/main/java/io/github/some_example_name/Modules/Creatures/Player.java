@@ -21,8 +21,12 @@ public class Player implements Creature {
     private final float barHeight = 18f;
 
     public Player(String name, int maxHealth, int attack) {
+        this(name, maxHealth, maxHealth, attack);
+    }
+
+    public Player(String name, int maxHealth, int currentHealth, int attack) {
         this.name = name;
-        this.health = maxHealth;
+        this.health = Math.max(0, Math.min(currentHealth, maxHealth));
         this.attack = attack;
         this.maxHealth = maxHealth;
         this.shapeRenderer = new ShapeRenderer();

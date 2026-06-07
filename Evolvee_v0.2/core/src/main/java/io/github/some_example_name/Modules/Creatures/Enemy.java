@@ -21,10 +21,14 @@ public class Enemy implements Creature {
     private final float barHeight = 18f;
 
     public Enemy(String name, int health, int attack) {
+        this(name, health, health, attack);
+    }
+
+    public Enemy(String name, int maxHealth, int currentHealth, int attack) {
         this.name = name;
-        this.health = health;
+        this.health = Math.max(0, Math.min(currentHealth, maxHealth));
         this.attack = attack;
-        this.maxHealth = health;
+        this.maxHealth = maxHealth;
         this.sprite = new Texture(Gdx.files.internal(name + ".png"));
         this.shapeRenderer = new ShapeRenderer();
     }
